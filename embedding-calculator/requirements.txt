@@ -99,7 +99,7 @@ imagecodecs>=2020.5.30
 numpy==1.23.5
 # scipy==1.4.1
 scipy >= 1.5
-opencv-python>=4.4.0.46  # upgrade for Python 3.10 wheels
+opencv-contrib-python>=4.8.1.78  # includes contrib (needed for Yunet) and CUDA dnn backend
 scikit-image>=0.17.2  # upgrade for Python 3.10 wheels
 scikit-learn>=0.23.2  # upgrade for Python 3.10 support
 joblib>=0.17.0  # compatible with updated scikit-learn

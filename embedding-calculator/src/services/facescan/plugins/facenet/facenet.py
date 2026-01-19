@@ -37,12 +37,15 @@ from src.services.utils.pyutils import get_current_dir
 
 from src.services.facescan.plugins import base
 from src._endpoints import FaceDetection
+import torch
 
 CURRENT_DIR = get_current_dir(__file__)
 
 logger = logging.getLogger(__name__)
 _EmbeddingCalculator = namedtuple('_EmbeddingCalculator', 'graph sess')
 _FaceDetectionNets = namedtuple('_FaceDetectionNets', 'pnet rnet onet')
+
+
 
 
 def prewhiten(img):
@@ -143,7 +146,8 @@ class FaceDetector(mixins.FaceDetectorMixin, base.BasePlugin):
 class Calculator(mixins.CalculatorMixin, base.BasePlugin):
     ml_models = (
         # VGGFace2 training set, 0.9965 LFW accuracy
-        ('20180402-114759', '1im5Qq006ZEV_tViKh3cgia_Q4jJ13bRK', (1.1817961, 5.291995557), 0.4),
+        # ('20180402-114759', '1im5Qq006ZEV_tViKh3cgia_Q4jJ13bRK', (1.1817961, 5.291995557), 0.4),
+        ('best_facenet', '', (1.1817961, 5.291995557), 0.4),
         # CASIA-WebFace training set, 0.9905 LFW accuracy
         ('20180408-102900', '100w4JIUz44Tkwte9F-wEH0DOFsY-bPaw', (1.1362496, 5.803152427), 0.4),
         # CASIA-WebFace-Masked, 0.9873 LFW, 0.9667 LFW-Masked (orig model has 0.9350 on LFW-Masked)
@@ -153,20 +157,32 @@ class Calculator(mixins.CalculatorMixin, base.BasePlugin):
 
     @property
     def ml_model_file(self):
-        return str(self.ml_model.path / f'{self.ml_model.name}.pb')
+        # return str(self.ml_model.path / f'{self.ml_model.name}.pb')
+        return str(self.ml_model.path / f'{self.ml_model.name}.pth')
 
     def calc_embedding(self, face_img: Array3D) -> Array3D:
         return self._calculate_embeddings([face_img])[0]
 
     @cached_property
-    def _embedding_calculator(self):
-        with tf1.Graph().as_default() as graph:
-            graph_def = tf1.GraphDef()
-            with gfile.FastGFile(self.ml_model_file, 'rb') as f:
-                model = f.read()
-            graph_def.ParseFromString(model)
-            tf1.import_graph_def(graph_def, name='')
-            return _EmbeddingCalculator(graph=graph, sess=tf1.Session(graph=graph))
+    # def _embedding_calculator(self):
+    #     with tf1.Graph().as_default() as graph:
+    #         graph_def = tf1.GraphDef()
+    #         with gfile.FastGFile(self.ml_model_file, 'rb') as f:
+    #             model = f.read()
+    #         graph_def.ParseFromString(model)
+    #         tf1.import_graph_def(graph_def, name='')
+    #         return _EmbeddingCalculator(graph=graph, sess=tf1.Session(graph=graph))
+    def embedding_calculator(self):
+        # Determine if CUDA is available
+        device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        # Load the model (assumes you have converted your .pb to .pth)
+        # If the model is just weights, you'll need the model class definition.
+        # If it's the whole model:
+        model = torch.load(self.ml_model_file, map_location=device)
+        # Move model to device and set to evaluation mode
+        model.to(device)
+        model.eval()
+        return _EmbeddingCalculator(model=model, device=device)
 
     def _calculate_embeddings(self, cropped_images):
         """Run forward pass to calculate embeddings"""

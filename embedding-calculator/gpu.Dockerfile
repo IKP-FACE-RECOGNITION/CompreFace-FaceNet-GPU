@@ -44,6 +44,9 @@ RUN python3 -m pip --no-cache-dir install --upgrade pip setuptools
 # Some TF tools expect a "python" binary
 RUN ln -s $(which python3) /usr/local/bin/python
 
+RUN python3 -m pip --no-cache-dir install torch==2.7.1 torchvision==0.22.1 torchaudio==2.7.1 --index-url https://download.pytorch.org/whl/cu118
+
+
 # Variables for Tensorflow
 ENV TF_FORCE_GPU_ALLOW_GROWTH=true
 

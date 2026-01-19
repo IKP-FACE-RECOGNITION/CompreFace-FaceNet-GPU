@@ -57,7 +57,7 @@ services:
   compreface-fe:
     restart: always
     image: ${registry}compreface-fe:${FE_VERSION}
-    container_name: "compreface-ui"
+    container_name: "compreface-fe"
     ports:
       - "8100:80"
     depends_on:
@@ -71,7 +71,7 @@ services:
   compreface-core:
     restart: always
     # image: ${registry}compreface-core:${CORE_VERSION}
-    image: compreface-embedding-calculator:gpu
+    image: compreface-embedding-calculator:gpu-auraface
     container_name: "compreface-core"
     environment:
       ML_PORT: 3000
@@ -88,6 +88,8 @@ services:
       NVIDIA_DRIVER_CAPABILITIES: ${NVIDIA_DRIVER_CAPABILITIES:-compute,utility}
     volumes:
       - ./models/models:/app/ml/.models
+      - /home/ikp-4090/cs-ekyc/CS-BENCHMARK/pass_data:/data/pass_data:ro
+      - /home/ikp-4090/cs-ekyc/CS-BENCHMARK/not_pass_data:/data/not_pass_data:ro
     healthcheck:
       test: curl --fail http://localhost:3000/healthcheck || exit 1
       interval: 10s

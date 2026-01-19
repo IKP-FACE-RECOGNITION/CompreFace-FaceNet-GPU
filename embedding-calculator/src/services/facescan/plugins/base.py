@@ -52,6 +52,9 @@ class MLModel:
         """
         Download a zipped model from url and extract it to models directory.
         """
+        if not self.google_drive_id:
+            logger.warning('No google_drive_id specified for %s; skipping download.', self)
+            return
         if self.exists():
             logger.debug(f'Already exists {self.plugin} model {self.name}')
             return
